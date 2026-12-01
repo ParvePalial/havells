@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PO That Never Double-Books - Live Demo</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2430;--mut:#667085;--navy:#14213d;--org:#f26b21;--grn:#2e9e5b;--red:#d64545;--line:#dfe3ea}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1420;--card:#171f2e;--ink:#e8ecf3;--mut:#9aa6ba;--line:#2a3548}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 22px;border-bottom:4px solid var(--org)}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#c9d3e6;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{margin:0 0 10px;font-size:15px;color:var(--org)}
+label{display:block;font-size:12px;color:var(--mut);margin-top:8px}
+input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{padding:8px 11px;border:0;border-radius:6px;background:var(--navy);color:#fff;font:600 13px inherit;cursor:pointer;margin:8px 6px 0 0}
+button.o{background:var(--org)}button.g{background:var(--grn)}button.s{background:var(--mut)}
+.tog{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px}.tog input{width:auto;margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+#log{max-height:330px;overflow:auto;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.l{padding:5px 7px;border-left:4px solid var(--line);margin-bottom:5px;background:var(--bg);border-radius:0 5px 5px 0;white-space:pre-wrap;word-break:break-word}
+.s2{border-color:var(--grn)}.s4{border-color:var(--org)}.s5{border-color:var(--red)}.big{grid-column:1/-1}
+.stat{display:flex;gap:18px;flex-wrap:wrap}.stat div{font-size:12px;color:var(--mut)}.stat b{display:block;font-size:26px;color:var(--ink)}
+.hint{font-size:12.5px;color:var(--mut);margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>The PO That Never Double-Books &mdash; live demo</h1>
+  <p>Parve Palial &middot; 23117027 &middot; Data Science &middot; The server logic below runs in your browser (same rules as the Python service).</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Build a purchase order</h2>
+    <div class="row"><div><label>Buyer</label><input id="buyer" value="B01"></div><div><label>Supplier</label><input id="supplier" value="S9"></div></div>
+    <div class="row"><div><label>Item</label><input id="item" value="BOLT-M8"></div><div><label>Qty</label><input id="qty" type="number" value="100"></div><div><label>Price (paise)</label><input id="price" type="number" value="1250"></div></div>
+    <label>Ticket (client_ref) &mdash; the idempotency key</label>
+    <div class="row"><input id="ref"><button class="s" id="newref" style="flex:0 0 auto;margin:0">New ticket</button></div>
+    <div class="tog"><input type="checkbox" id="noref"><span>Pretend ERP: send <b>no ticket</b> (server derives one from the content, 24 h window)</span></div>
+    <h2 style="margin-top:14px">2. Try to break it</h2>
+    <button class="o" id="send">Send POST</button>
+    <button id="lost">Response lost, then auto-retry</button>
+    <button id="par">20 parallel clicks</button>
+    <button class="g" id="lookup">GET lookup</button>
+    <div class="tog"><input type="checkbox" id="crash"><span><b>Crash server midway</b> (after header, before lines). Watch the rollback.</span></div>
+    <p class="hint">Tip: press Send POST twice with the same ticket. Same PO number comes back, still one row.</p>
+  </section>
+
+  <section class="card">
+    <h2>Database (what is actually saved)</h2>
+    <div class="stat"><div><b id="cPO">0</b>POs</div><div><b id="cLines">0</b>lines</div><div><b id="cReq">0</b>requests sent</div><div><b id="cRep">0</b>replays</div></div>
+    <table style="margin-top:10px"><thead><tr><th>PO</th><th>Ticket</th><th>Lines</th><th>Total</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+    <button class="s" id="reset">Reset database</button>
+    <button class="s" id="cancelLast">Cancel latest PO</button>
+  </section>
+
+  <section class="card big">
+    <h2>Request / response log</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  // ---------- "server": same rules as po_service.py ----------
+  var DB={counter:0,pos:[]};            // pos: {po_number,buyer_id,client_ref,fp,supplier_id,total_minor,status,lines,created}
+  var queue=Promise.resolve();           // write lock: one transaction at a time (BEGIN IMMEDIATE)
+  var stats={req:0,rep:0};
+  try{var saved=localStorage.getItem("po_demo_db");if(saved)DB=JSON.parse(saved);}catch(e){}
+  function persist(){try{localStorage.setItem("po_demo_db",JSON.stringify(DB));}catch(e){}}
+  function fp(d){return JSON.stringify([d.buyer_id,d.supplier_id,d.currency,d.lines]);}
+  function ApiErr(s,code,msg,act,ret){return{status:s,body:{error:{code:code,message:msg,retryable:!!ret,action:act}}};}
+
+  function validate(b){
+    var d=[];
+    if(!b.buyer_id)d.push("buyer_id: required");
+    if(!b.supplier_id)d.push("supplier_id: required");
+    if(!b.lines||!b.lines.length)d.push("lines: required");
+    else b.lines.forEach(function(l,i){
+      if(!l.item_code)d.push("lines["+i+"].item_code: required");
+      if(!(Number.isInteger(l.quantity)&&l.quantity>0))d.push("lines["+i+"].quantity: integer >= 1");
+      if(!(Number.isInteger(l.unit_price_minor)&&l.unit_price_minor>=0))d.push("lines["+i+"].unit_price_minor: integer >= 0");
+    });
+    if(b.client_ref&&!/^[A-Za-z0-9_.:-]{8,64}$/.test(b.client_ref))d.push("client_ref: 8-64 chars A-Z a-z 0-9 _ . : -");
+    if(d.length){var e=ApiErr(422,"VALIDATION_FAILED","One or more fields are invalid.","Fix the listed fields and resend.",false);e.body.error.details=d;throw e;}
+  }
+
+  function createPO(body,crash){
+    validate(body);
+    var d={buyer_id:body.buyer_id,supplier_id:body.supplier_id,currency:"INR",lines:body.lines};
+    var f=fp(d),row=null;
+    if(body.client_ref){
+      row=DB.pos.find(function(p){return p.buyer_id===d.buyer_id&&p.client_ref===body.client_ref;});
+      if(row&&row.fp!==f)throw ApiErr(422,"IDEMPOTENCY_KEY_REUSED","This ticket was already used with different content.","New order: use a new ticket. Retry: resend the original body.",false);
+    }else{
+      var cutoff=Date.now()-24*3600*1000;
+      row=DB.pos.find(function(p){return p.buyer_id===d.buyer_id&&!p.client_ref&&p.fp===f&&p.created>=cutoff;});
+    }
+    if(row){stats.rep++;return{status:200,body:Object.assign({},view(row),{replayed:true,dedupe_mode:body.client_ref?undefined:"derived_from_content"})};}
+    // ---- transaction: stage everything, publish only at COMMIT ----
+    var stage={counter:DB.counter+1,po:null};
+    stage.po={po_number:"PO-2026-"+String(stage.counter).padStart(6,"0"),buyer_id:d.buyer_id,client_ref:body.client_ref||null,fp:f,
+      supplier_id:d.supplier_id,status:"OPEN",lines:null,created:Date.now(),total_minor:d.lines.reduce(function(s,l){return s+l.quantity*l.unit_price_minor;},0)};
+    if(crash)throw ApiErr(500,"INTERNAL_ERROR","Server crashed after saving the header. Transaction rolled back; nothing was saved.","Retry with the SAME ticket.",true);
+    stage.po.lines=d.lines;
+    DB.counter=stage.counter;DB.pos.push(stage.po);persist();   // COMMIT
+    return{status:201,body:Object.assign({},view(stage.po),{replayed:false})};
+  }
+  function view(p){return{po_number:p.po_number,client_ref:p.client_ref,buyer_id:p.buyer_id,supplier_id:p.supplier_id,status:p.status,total_minor:p.total_minor,lines:p.lines};}
+
+  // server entry: queue = lock; small random latency like a busy network
+  function server(method,path,q,body,crash){
+    return new Promise(function(resolve){
+      queue=queue.then(function(){return new Promise(function(done){
+        setTimeout(function(){
+          var out;
+          try{
+            if(method==="POST"&&path==="/v1/purchase-orders")out=createPO(body,crash);
+            else if(method==="GET"&&path==="/v1/purchase-orders/lookup"){
+              var r=DB.pos.find(function(p){return p.buyer_id===q.buyer_id&&p.client_ref===q.client_ref;});
+              out=r?{status:200,body:view(r)}:ApiErr(404,"NOT_FOUND_BY_REF","No PO exists for this ticket, so the earlier attempt did not commit.","Safe to POST again with the same ticket.");
+              if(out.body===undefined)out={status:out.status,body:out.body};
+            }else if(method==="POST"&&/cancel$/.test(path)){
+              var no=path.split("/")[3],c=DB.pos.find(function(p){return p.po_number===no;});
+              if(!c)out=ApiErr(404,"PO_NOT_FOUND","No such PO.","Check the number.");
+              else if(c.status==="CANCELLED")out={status:200,body:Object.assign({},view(c),{already_cancelled:true})};
+              else{c.status="CANCELLED";persist();out={status:200,body:view(c)};}
+            }else out=ApiErr(404,"ROUTE_NOT_FOUND","Unknown path.","Check the URL.");
+          }catch(e){out=e.status?e:ApiErr(500,"INTERNAL_ERROR","Unexpected error; nothing saved.","Retry with the same ticket.",true);}
+          done();resolve(out);
+        },Math.random()*120+20);
+      });});
+    });
+  }
+
+  // ---------- client / UI ----------
+  var $=function(i){return document.getElementById(i);};
+  function uuid(){return "PORTAL-"+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);}
+  function newRef(){$("ref").value=uuid();}
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+  function log(txt,status){
+    var d=document.createElement("div");d.className="l s"+Math.floor((status||0)/100);d.innerHTML=txt;
+    $("log").insertBefore(d,$("log").firstChild);
+  }
+  function payload(){
+    var b={buyer_id:$("buyer").value.trim(),supplier_id:$("supplier").value.trim(),
+      lines:[{item_code:$("item").value.trim(),quantity:parseInt($("qty").value,10),unit_price_minor:parseInt($("price").value,10)}]};
+    if(!$("noref").checked)b.client_ref=$("ref").value.trim();
+    return b;
+  }
+  function send(label,opts){
+    opts=opts||{};stats.req++;
+    var b=payload();
+    return server("POST","/v1/purchase-orders",{},b,opts.crash===undefined?$("crash").checked:opts.crash).then(function(r){
+      if(opts.dropResponse){
+        log("<b>"+label+"</b> POST sent. Server answered "+r.status+" but the <b>response was lost</b> on the network. Client sees: timeout.",0);
+        render();return null;
+      }
+      var o=r.body,msg;
+      if(o.error)msg=r.status+" "+o.error.code+(o.error.details?" ["+o.error.details.join("; ")+"]":"")+"\n  "+o.error.message+"\n  next: "+o.error.action;
+      else msg=r.status+" "+o.po_number+" total="+o.total_minor+(o.replayed?"  REPLAYED (no new row)":"  CREATED");
+      log("<b>"+label+"</b> "+esc(msg),r.status);render();return r;
+    });
+  }
+  function render(){
+    var lines=0;
+    $("rows").innerHTML=DB.pos.slice().reverse().map(function(p){lines+=p.lines.length;
+      return"<tr><td>"+p.po_number+"</td><td>"+esc(p.client_ref||"(derived)")+"</td><td>"+p.lines.length+"</td><td>"+p.total_minor+"</td><td>"+p.status+"</td></tr>";}).join("")||"<tr><td colspan=5 style='color:var(--mut)'>empty</td></tr>";
+    $("cPO").textContent=DB.pos.length;$("cLines").textContent=lines;$("cReq").textContent=stats.req;$("cRep").textContent=stats.rep;
+  }
+
+  $("newref").onclick=newRef;
+  $("send").onclick=function(){send("Click");};
+  $("lost").onclick=function(){
+    send("Attempt 1",{dropResponse:true,crash:false}).then(function(){
+      log("Client waits 1 s + jitter, then retries with the SAME ticket...",0);
+      setTimeout(function(){send("Retry (same ticket)",{crash:false});},800);
+    });
+  };
+  $("par").onclick=function(){
+    log("<b>20 identical requests fired at once</b> with the same ticket (they queue at the write lock).",0);
+    var all=[];for(var i=0;i<20;i++)all.push(send("#"+(i+1),{crash:false}));
+    Promise.all(all).then(function(rs){
+      var c=rs.filter(function(r){return r.status===201;}).length,p=rs.filter(function(r){return r.status===200;}).length;
+      log("<b>Result: "+c+" created, "+p+" replayed. POs in database: "+DB.pos.length+".</b>",c===1?200:500);
+    });
+  };
+  $("lookup").onclick=function(){
+    var q={buyer_id:$("buyer").value.trim(),client_ref:$("ref").value.trim()};
+    server("GET","/v1/purchase-orders/lookup",q,null).then(function(r){
+      var o=r.body;log("<b>GET lookup</b> "+r.status+" "+esc(o.error?o.error.code+" - "+o.error.action:o.po_number+" exists, no need to resend"),r.status);
+    });
+  };
+  $("cancelLast").onclick=function(){
+    var last=DB.pos[DB.pos.length-1];if(!last){log("No PO to cancel.",404);return;}
+    server("POST","/v1/purchase-orders/"+last.po_number+"/cancel",{},null).then(function(r){
+      log("<b>Cancel "+last.po_number+"</b> "+r.status+" "+(r.body.already_cancelled?"already cancelled (idempotent)":r.body.status),r.status);render();
+    });
+  };
+  $("reset").onclick=function(){DB={counter:0,pos:[]};stats={req:0,rep:0};persist();$("log").innerHTML="";render();};
+  newRef();render();
+})();
+</script>
+</body>
+</html>

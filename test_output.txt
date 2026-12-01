@@ -22,6 +22,6 @@ test_t21_bad_status_filter_is_400 (__main__.Base.test_t21_bad_status_filter_is_4
 test_t22_oversized_body_is_413 (__main__.Base.test_t22_oversized_body_is_413) ... ok
 
 ----------------------------------------------------------------------
-Ran 22 tests in 0.263s
+Ran 22 tests in 0.289s
 
 OK

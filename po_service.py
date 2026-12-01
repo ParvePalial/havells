@@ -2,7 +2,6 @@
 
 Pure standard library (sqlite3 + wsgiref). Run: python po_service.py
 """
-import base64
 import datetime as dt
 import hashlib
 import json
