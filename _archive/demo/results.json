@@ -1,0 +1,148 @@
+{
+  "retry_sequence": {
+    "statuses": [
+      201,
+      201,
+      201
+    ],
+    "po_numbers": [
+      "PO-2026-000001",
+      "PO-2026-000001",
+      "PO-2026-000001"
+    ],
+    "replay_flags": [
+      false,
+      true,
+      true
+    ],
+    "total_amount": "3150.00",
+    "row_count_after": 1
+  },
+  "key_reuse_conflict": {
+    "status": 409,
+    "code": "IDEMPOTENCY_KEY_REUSED"
+  },
+  "retry_storm": {
+    "requests": 200,
+    "http_201": 200,
+    "other_statuses": [],
+    "distinct_po_numbers": 1,
+    "replays": 199,
+    "elapsed_s": 0.674,
+    "throughput_rps": 296.9,
+    "po_rows_created": 1,
+    "line_rows_created": 2
+  },
+  "distinct_load": {
+    "requests": 200,
+    "created": 200,
+    "errors": [],
+    "elapsed_s": 0.652,
+    "throughput_rps": 306.7,
+    "latency_ms_p50": 260.6,
+    "latency_ms_p95": 475.6,
+    "latency_ms_max": 623.8
+  },
+  "sequential_load": {
+    "requests": 100,
+    "latency_ms_p50": 3.5,
+    "latency_ms_p95": 4.6,
+    "mean_rps": 269.7
+  },
+  "mid_write_failure": {
+    "failed_status": 500,
+    "failed_code": "INTERNAL_ERROR",
+    "rows_written_by_failed_request": {
+      "purchase_orders": 0,
+      "po_lines": 0,
+      "outbox": 0,
+      "idempotency_records": 0,
+      "audit_log": 0
+    },
+    "retry_status": 201,
+    "retry_po_number": "PO-2026-000303",
+    "rows_created_by_retry": 1
+  },
+  "outbox_outage": {
+    "po_status": 201,
+    "attempts_before_success": 4,
+    "final_state": "SENT",
+    "deliveries": 1,
+    "outbox_health": {
+      "pending": 0,
+      "sent": 304,
+      "dead": 0,
+      "delivered_by_this_process": 1
+    }
+  },
+  "error_probes": {
+    "validation": {
+      "status": 422,
+      "code": "VALIDATION_ERROR",
+      "retryable": false
+    },
+    "supplier_missing": {
+      "status": 404,
+      "code": "SUPPLIER_NOT_FOUND",
+      "retryable": false
+    },
+    "po_missing": {
+      "status": 404,
+      "code": "PO_NOT_FOUND",
+      "retryable": false
+    },
+    "malformed_json": {
+      "status": 400,
+      "code": "MALFORMED_JSON",
+      "retryable": false
+    },
+    "wrong_media": {
+      "status": 415,
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "retryable": false
+    },
+    "route_missing": {
+      "status": 404,
+      "code": "ROUTE_NOT_FOUND",
+      "retryable": false
+    },
+    "bad_cursor": {
+      "status": 400,
+      "code": "INVALID_CURSOR",
+      "retryable": false
+    },
+    "same_key_new_payload": {
+      "status": 409,
+      "code": "IDEMPOTENCY_KEY_REUSED",
+      "retryable": false
+    },
+    "stale_version_ok": {
+      "status": 200,
+      "code": null,
+      "retryable": null
+    },
+    "stale_version": {
+      "status": 409,
+      "code": "VERSION_CONFLICT",
+      "retryable": false
+    }
+  },
+  "keyless_dedupe": {
+    "mode": "fingerprint",
+    "review_required": true,
+    "same_po": true,
+    "second_replay": true
+  },
+  "rate_limit": {
+    "statuses": [
+      201,
+      201,
+      429,
+      429,
+      429,
+      429
+    ],
+    "last_code": "RATE_LIMITED",
+    "retry_after": "1"
+  }
+}

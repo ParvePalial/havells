@@ -1,0 +1,27 @@
+test_t01_create_returns_201_open (__main__.Base.test_t01_create_returns_201_open) ... ok
+test_t02_retry_same_key_replays (__main__.Base.test_t02_retry_same_key_replays) ... ok
+test_t03_one_po_two_lines_in_db (__main__.Base.test_t03_one_po_two_lines_in_db) ... ok
+test_t04_same_key_different_body_conflicts (__main__.Base.test_t04_same_key_different_body_conflicts) ... ok
+test_t05_forty_parallel_duplicates_create_one_po (__main__.Base.test_t05_forty_parallel_duplicates_create_one_po) ... ok
+test_t06_crash_after_header_then_retry (__main__.Base.test_t06_crash_after_header_then_retry) ... ok
+test_t07_keyless_duplicate_is_deduped_by_content (__main__.Base.test_t07_keyless_duplicate_is_deduped_by_content) ... ok
+test_t08_erp_form_and_query_key_no_custom_header (__main__.Base.test_t08_erp_form_and_query_key_no_custom_header) ... ok
+test_t09_lookup_hit_and_miss (__main__.Base.test_t09_lookup_hit_and_miss) ... ok
+test_t10_bad_json_is_400 (__main__.Base.test_t10_bad_json_is_400) ... ok
+test_t11_validation_lists_each_bad_field (__main__.Base.test_t11_validation_lists_each_bad_field) ... ok
+test_t12_delete_is_405_with_allow (__main__.Base.test_t12_delete_is_405_with_allow) ... ok
+test_t13_unknown_po_is_404 (__main__.Base.test_t13_unknown_po_is_404) ... ok
+test_t14_unknown_route_is_404 (__main__.Base.test_t14_unknown_route_is_404) ... ok
+test_t15_cancel_twice_is_idempotent (__main__.Base.test_t15_cancel_twice_is_idempotent) ... ok
+test_t16_list_paginates_with_cursor (__main__.Base.test_t16_list_paginates_with_cursor) ... ok
+test_t17_cancel_approved_is_409 (__main__.Base.test_t17_cancel_approved_is_409) ... ok
+test_t18_get_returns_lines (__main__.Base.test_t18_get_returns_lines) ... ok
+test_t19_list_filters_by_status (__main__.Base.test_t19_list_filters_by_status) ... ok
+test_t20_lookup_requires_both_parameters (__main__.Base.test_t20_lookup_requires_both_parameters) ... ok
+test_t21_bad_status_filter_is_400 (__main__.Base.test_t21_bad_status_filter_is_400) ... ok
+test_t22_oversized_body_is_413 (__main__.Base.test_t22_oversized_body_is_413) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.263s
+
+OK

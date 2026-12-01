@@ -1,0 +1,232 @@
+unhandled error trace=5cc2c9cc-3db1-49ae-a87f-1a9e6889d8d4
+Traceback (most recent call last):
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/anaconda3/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/papalial/Downloads/havells/po-system/app/main.py", line 138, in guard
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/fastapi/routing.py", line 125, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/fastapi/routing.py", line 111, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/fastapi/routing.py", line 391, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/fastapi/routing.py", line 292, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/starlette/concurrency.py", line 38, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/anyio/to_thread.py", line 56, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/anyio/_backends/_asyncio.py", line 2505, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/opt/homebrew/anaconda3/lib/python3.13/site-packages/anyio/_backends/_asyncio.py", line 1005, in run
+    result = context.run(func, *args)
+  File "/Users/papalial/Downloads/havells/po-system/app/main.py", line 195, in create_po
+    body, status, replayed = service.create_po(
+                             ~~~~~~~~~~~~~~~~~^
+        conn,
+        ^^^^^
+    ...<4 lines>...
+        trace_id=_trace(request),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/papalial/Downloads/havells/po-system/app/service.py", line 435, in create_po
+    raise RuntimeError("injected fault after lines were written")
+RuntimeError: injected fault after lines were written
+{
+  "retry_sequence": {
+    "statuses": [
+      201,
+      201,
+      201
+    ],
+    "po_numbers": [
+      "PO-2026-000001",
+      "PO-2026-000001",
+      "PO-2026-000001"
+    ],
+    "replay_flags": [
+      false,
+      true,
+      true
+    ],
+    "total_amount": "3150.00",
+    "row_count_after": 1
+  },
+  "key_reuse_conflict": {
+    "status": 409,
+    "code": "IDEMPOTENCY_KEY_REUSED"
+  },
+  "retry_storm": {
+    "requests": 200,
+    "http_201": 200,
+    "other_statuses": [],
+    "distinct_po_numbers": 1,
+    "replays": 199,
+    "elapsed_s": 0.674,
+    "throughput_rps": 296.9,
+    "po_rows_created": 1,
+    "line_rows_created": 2
+  },
+  "distinct_load": {
+    "requests": 200,
+    "created": 200,
+    "errors": [],
+    "elapsed_s": 0.652,
+    "throughput_rps": 306.7,
+    "latency_ms_p50": 260.6,
+    "latency_ms_p95": 475.6,
+    "latency_ms_max": 623.8
+  },
+  "sequential_load": {
+    "requests": 100,
+    "latency_ms_p50": 3.5,
+    "latency_ms_p95": 4.6,
+    "mean_rps": 269.7
+  },
+  "mid_write_failure": {
+    "failed_status": 500,
+    "failed_code": "INTERNAL_ERROR",
+    "rows_written_by_failed_request": {
+      "purchase_orders": 0,
+      "po_lines": 0,
+      "outbox": 0,
+      "idempotency_records": 0,
+      "audit_log": 0
+    },
+    "retry_status": 201,
+    "retry_po_number": "PO-2026-000303",
+    "rows_created_by_retry": 1
+  },
+  "outbox_outage": {
+    "po_status": 201,
+    "attempts_before_success": 4,
+    "final_state": "SENT",
+    "deliveries": 1,
+    "outbox_health": {
+      "pending": 0,
+      "sent": 304,
+      "dead": 0,
+      "delivered_by_this_process": 1
+    }
+  },
+  "error_probes": {
+    "validation": {
+      "status": 422,
+      "code": "VALIDATION_ERROR",
+      "retryable": false
+    },
+    "supplier_missing": {
+      "status": 404,
+      "code": "SUPPLIER_NOT_FOUND",
+      "retryable": false
+    },
+    "po_missing": {
+      "status": 404,
+      "code": "PO_NOT_FOUND",
+      "retryable": false
+    },
+    "malformed_json": {
+      "status": 400,
+      "code": "MALFORMED_JSON",
+      "retryable": false
+    },
+    "wrong_media": {
+      "status": 415,
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "retryable": false
+    },
+    "route_missing": {
+      "status": 404,
+      "code": "ROUTE_NOT_FOUND",
+      "retryable": false
+    },
+    "bad_cursor": {
+      "status": 400,
+      "code": "INVALID_CURSOR",
+      "retryable": false
+    },
+    "same_key_new_payload": {
+      "status": 409,
+      "code": "IDEMPOTENCY_KEY_REUSED",
+      "retryable": false
+    },
+    "stale_version_ok": {
+      "status": 200,
+      "code": null,
+      "retryable": null
+    },
+    "stale_version": {
+      "status": 409,
+      "code": "VERSION_CONFLICT",
+      "retryable": false
+    }
+  },
+  "keyless_dedupe": {
+    "mode": "fingerprint",
+    "review_required": true,
+    "same_po": true,
+    "second_replay": true
+  },
+  "rate_limit": {
+    "statuses": [
+      201,
+      201,
+      429,
+      429,
+      429,
+      429
+    ],
+    "last_code": "RATE_LIMITED",
+    "retry_after": "1"
+  }
+}
+
+Wrote /Users/papalial/Downloads/havells/po-system/demo/results.json
